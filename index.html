@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>// CONTROL_ROOM</title>
+
+<!-- PWA: instalável no Android/iOS, ícone na tela inicial, abre em tela cheia -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="background-color" content="#0a0a0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Control Room">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<style>
+  :root{
+    --bg:#0a0a0f;
+    --bg2:#0d0e15;
+    --panel:#13141c;
+    --panel2:#191a24;
+    --border:#262732;
+    --text:#e8e8f2;
+    --dim:#7a7b8c;
+    --dim2:#4f5061;
+    --cyan:#2dd4ee;
+    --violet:#a855f7;
+    --green:#3ddc84;
+    --amber:#f5b942;
+    --indigo:#5b6ee8;
+    --red:#ff5d6c;
+    --mono:'SFMono-Regular',ui-monospace,'Roboto Mono','Cascadia Code',Consolas,monospace;
+    --sans:-apple-system,'Segoe UI',Inter,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);}
+  body{
+    min-height:100vh;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.018) 0px, rgba(255,255,255,0.018) 1px, transparent 1px, transparent 28px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.018) 0px, rgba(255,255,255,0.018) 1px, transparent 1px, transparent 28px);
+  }
+  a{color:inherit;text-decoration:none;}
+  button{font-family:var(--sans);cursor:pointer;}
+  ::selection{background:var(--cyan);color:#000;}
+
+  /* ---------- HUD HEADER ---------- */
+  .hud{
+    position:sticky;top:0;z-index:50;
+    background:rgba(10,10,15,0.92);
+    border-bottom:1px solid var(--border);
+    backdrop-filter:blur(6px);
+  }
+  .hud-inner{
+    max-width:1180px;margin:0 auto;padding:14px 20px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  }
+  .hud-brand{display:flex;align-items:center;gap:10px;font-family:var(--mono);}
+  .hud-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);}
+  .hud-title{font-size:14px;letter-spacing:2px;color:var(--text);font-weight:600;}
+  .hud-title .cursor{color:var(--cyan);animation:blink 1.1s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0;}}
+  .hud-status{font-family:var(--mono);font-size:11px;color:var(--dim);display:flex;gap:18px;align-items:center;flex-wrap:wrap;}
+  .hud-badge{
+    border:1px solid var(--border);padding:4px 10px;border-radius:3px;
+    font-family:var(--mono);font-size:11px;letter-spacing:1px;
+  }
+  .nav{display:flex;gap:4px;flex-wrap:wrap;}
+  .nav button{
+    background:transparent;border:1px solid transparent;color:var(--dim);
+    padding:6px 12px;border-radius:4px;font-size:12.5px;font-family:var(--mono);
+    letter-spacing:0.5px;transition:all .15s;
+  }
+  .nav button:hover{color:var(--text);border-color:var(--border);}
+  .nav button.active{color:var(--cyan);border-color:var(--cyan);background:rgba(45,212,238,0.07);}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 80px;}
+
+  /* ---------- HOME ---------- */
+  .home-head{margin-bottom:26px;}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:3px;color:var(--cyan);margin-bottom:8px;text-transform:uppercase;}
+  .home-head h1{font-size:28px;margin:0 0 6px;font-family:var(--mono);font-weight:700;letter-spacing:1px;}
+  .home-head p{color:var(--dim);margin:0;font-size:14px;}
+
+  .cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:30px;}
+  @media (max-width:860px){.cols3{grid-template-columns:1fr;}}
+  .colgroup{display:flex;flex-direction:column;gap:14px;}
+  .navcard{
+    background:var(--panel);border:1px solid var(--border);border-radius:8px;
+    padding:18px;transition:all .15s;position:relative;overflow:hidden;
+  }
+  .navcard:hover{border-color:var(--accent,var(--cyan));transform:translateY(-1px);}
+  .navcard:hover .navcard-arrow{opacity:1;transform:translateX(0);}
+  .navcard-top{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+  .navcard-icon{font-size:20px;}
+  .navcard-title{font-family:var(--mono);font-size:13.5px;font-weight:600;letter-spacing:0.3px;}
+  .navcard-desc{font-size:12.5px;color:var(--dim);line-height:1.5;margin:0;}
+  .navcard-arrow{position:absolute;right:16px;top:18px;opacity:0;transform:translateX(-4px);transition:all .15s;color:var(--accent,var(--cyan));font-family:var(--mono);}
+  .navcard-bar{position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent,var(--cyan));}
+
+  .section-card{
+    background:var(--panel);border:1px solid var(--border);border-radius:10px;
+    padding:20px;margin-bottom:18px;
+  }
+  .section-card h3{font-family:var(--mono);font-size:13px;letter-spacing:1px;margin:0 0 14px;color:var(--dim);text-transform:uppercase;display:flex;align-items:center;justify-content:space-between;}
+  .section-card h3 .reset{font-size:10.5px;color:var(--dim2);border:1px solid var(--border);padding:3px 8px;border-radius:3px;letter-spacing:0;text-transform:none;}
+  .section-card h3 .reset:hover{color:var(--red);border-color:var(--red);}
+
+  /* ---------- PAGE HEADER (sub-pages) ---------- */
+  .page-head{display:flex;align-items:baseline;gap:14px;margin-bottom:22px;flex-wrap:wrap;}
+  .page-head h1{font-family:var(--mono);font-size:22px;margin:0;letter-spacing:0.5px;}
+  .page-head .sub{color:var(--dim);font-size:13px;}
+
+  /* ---------- ROTINA BOARD ---------- */
+  .board{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;}
+  @media (max-width:980px){.board{grid-template-columns:repeat(2,1fr);}}
+  @media (max-width:560px){.board{grid-template-columns:1fr;}}
+  .board-col{border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--panel);}
+  .board-col-head{padding:10px 12px;font-family:var(--mono);font-size:11.5px;letter-spacing:1px;text-transform:uppercase;font-weight:700;}
+  .board-col-body{padding:8px;display:flex;flex-direction:column;gap:8px;min-height:60px;}
+  .card{
+    background:var(--panel2);border:1px solid var(--border);border-radius:7px;padding:10px 11px;
+    font-size:13px;display:flex;flex-direction:column;gap:6px;transition:all .15s;
+  }
+  .card.now{box-shadow:0 0 0 1px var(--cyan), 0 0 14px rgba(45,212,238,0.25);}
+  .card-time{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:0.5px;}
+  .card-row{display:flex;align-items:flex-start;gap:8px;}
+  .card-row input[type=checkbox]{margin-top:2px;accent-color:var(--cyan);width:14px;height:14px;cursor:pointer;}
+  .card-text{line-height:1.35;}
+  .card.done .card-text{color:var(--dim2);text-decoration:line-through;}
+
+  /* ---------- HIDRATACAO ---------- */
+  .hid-row{display:grid;grid-template-columns:1.3fr 0.6fr 0.6fr 1.4fr 0.6fr;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;}
+  .hid-row:last-child{border-bottom:none;}
+  .hid-row.head{font-family:var(--mono);font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;}
+  .hid-input{width:70px;background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:5px 7px;font-family:var(--mono);font-size:12.5px;}
+  .barwrap{display:flex;align-items:center;gap:8px;}
+  .bartrack{flex:1;height:8px;border-radius:5px;background:var(--bg2);overflow:hidden;border:1px solid var(--border);}
+  .barfill{height:100%;border-radius:5px;transition:width .2s;}
+  .barpct{font-family:var(--mono);font-size:11px;color:var(--dim);width:38px;text-align:right;}
+  @media (max-width:700px){.hid-row{grid-template-columns:1fr;gap:4px;}}
+
+  /* ---------- PILARES ---------- */
+  .callout{display:flex;gap:12px;padding:14px 16px;border-radius:8px;border:1px solid var(--border);margin-bottom:10px;background:var(--panel2);border-left:3px solid var(--accent,var(--cyan));}
+  .callout-icon{font-size:20px;line-height:1;}
+  .callout-title{font-family:var(--mono);font-size:12.5px;letter-spacing:0.5px;margin:0 0 4px;color:var(--text);font-weight:700;}
+  .callout-text{font-size:13px;color:var(--dim);margin:0;line-height:1.5;}
+
+  .habit-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  .habit-table th,.habit-table td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--border);}
+  .habit-table th{font-family:var(--mono);color:var(--dim);font-weight:600;font-size:11px;}
+  .habit-table td:first-child,.habit-table th:first-child{text-align:left;color:var(--text);font-size:12.5px;}
+  .habit-table input[type=checkbox]{width:15px;height:15px;accent-color:var(--green);cursor:pointer;}
+
+  /* ---------- MIDIAS ---------- */
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center;}
+  .toolbar input[type=text]{flex:1;min-width:160px;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:6px;font-size:13px;}
+  .toolbar select{background:var(--panel);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:6px;font-size:12.5px;font-family:var(--sans);}
+  .viewtabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:3px;}
+  .viewtabs button{background:transparent;border:none;color:var(--dim);padding:5px 11px;border-radius:4px;font-size:12px;font-family:var(--mono);}
+  .viewtabs button.active{background:var(--panel2);color:var(--cyan);}
+  .count-pill{font-family:var(--mono);font-size:11px;color:var(--dim);margin-left:auto;white-space:nowrap;}
+
+  table.midias{width:100%;border-collapse:collapse;font-size:13px;}
+  table.midias th{text-align:left;font-family:var(--mono);font-size:10.5px;letter-spacing:1px;color:var(--dim);text-transform:uppercase;padding:8px 8px;border-bottom:1px solid var(--border);}
+  table.midias td{padding:8px 8px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  table.midias tr:hover td{background:rgba(255,255,255,0.015);}
+  .tipo-badge{font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:10px;border:1px solid currentColor;white-space:nowrap;}
+  select.status-select{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-size:12px;}
+  input.nota-input{width:42px;background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:4px 6px;font-size:12px;font-family:var(--mono);text-align:center;}
+  .stars{font-size:11px;color:var(--amber);letter-spacing:1px;}
+
+  .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;}
+  .gcard{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:6px;}
+  .gcard-name{font-size:13px;font-weight:600;line-height:1.3;}
+  .gcard-meta{display:flex;justify-content:space-between;align-items:center;gap:6px;}
+
+  .midia-board{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;}
+  @media (max-width:980px){.midia-board{grid-template-columns:repeat(2,1fr);}}
+  @media (max-width:560px){.midia-board{grid-template-columns:1fr;}}
+  .midia-board-col{background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+  .midia-board-head{padding:9px 10px;font-family:var(--mono);font-size:11px;letter-spacing:0.5px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;color:var(--dim);}
+  .midia-board-body{padding:8px;display:flex;flex-direction:column;gap:7px;max-height:480px;overflow-y:auto;}
+  .midia-board-body::-webkit-scrollbar{width:6px;}
+  .midia-board-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+  .mb-card{background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:7px 9px;font-size:12px;}
+
+  /* ---------- TAGS ---------- */
+  .tag-group{margin-bottom:18px;}
+  .tag-group-title{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--dim);text-transform:uppercase;margin-bottom:10px;}
+  .tag-chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{font-family:var(--mono);font-size:12px;padding:6px 12px;border-radius:14px;border:1px solid currentColor;background:rgba(255,255,255,0.02);}
+  .add-tag-row{display:flex;gap:8px;margin-top:8px;}
+  .add-tag-row input{flex:1;background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:6px;font-size:13px;}
+  .add-tag-row button,.btn{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:7px 14px;border-radius:6px;font-size:12.5px;font-family:var(--mono);}
+  .add-tag-row button:hover,.btn:hover{border-color:var(--cyan);color:var(--cyan);}
+
+  /* ---------- AGENDA ---------- */
+  .agenda{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;}
+  @media (max-width:900px){.agenda{grid-template-columns:repeat(2,1fr);}}
+  .agenda-day{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:10px;min-height:90px;display:flex;flex-direction:column;gap:6px;}
+  .agenda-day-label{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:1px;}
+  .agenda-item{background:var(--panel);border:1px solid var(--border);border-radius:5px;padding:5px 7px;font-size:11.5px;display:flex;justify-content:space-between;gap:4px;}
+  .agenda-item button{background:none;border:none;color:var(--dim2);font-size:12px;padding:0;}
+  .agenda-item button:hover{color:var(--red);}
+  .agenda-add{display:flex;gap:4px;}
+  .agenda-add input{width:100%;background:var(--bg2);border:1px solid var(--border);color:var(--text);font-size:11px;padding:4px 6px;border-radius:4px;}
+
+  .empty-note{color:var(--dim2);font-size:12px;font-style:italic;padding:10px 0;}
+  .footer-note{text-align:center;color:var(--dim2);font-size:11px;font-family:var(--mono);margin-top:40px;letter-spacing:0.5px;}
+
+  /* ---------- EDIÇÃO INLINE (rotina, hidratação, pilares, mídias) ---------- */
+  .card{position:relative;}
+  .card-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:2px;}
+  .card-actions button{background:none;border:none;color:var(--dim2);font-size:12px;padding:2px;cursor:pointer;}
+  .card-actions button:hover{color:var(--cyan);}
+  .card-actions button[data-rotina-del],.card-actions button[data-hid-del]{}
+  .card-actions button:last-child:hover{color:var(--red);}
+  .card.editing{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan);}
+  .edit-row{display:flex;gap:6px;margin-bottom:6px;}
+  .edit-row input,.edit-row select{background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:5px 7px;font-size:12px;font-family:var(--mono);}
+  .edit-time{width:64px;}
+  .edit-titulo{flex:1;}
+  .edit-icon{width:48px;text-align:center;}
+  .edit-text{width:100%;background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:6px 7px;font-size:12.5px;font-family:var(--sans);resize:vertical;min-height:50px;box-sizing:border-box;}
+  .edit-actions{display:flex;gap:6px;margin-top:6px;}
+  .btn-sm{padding:4px 9px;font-size:11px;}
+  .add-card{border-top:1px dashed var(--border);margin-top:4px;padding-top:8px;display:flex;flex-direction:column;gap:6px;}
+  .add-card .add-time{width:100%;background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:5px 7px;font-size:11px;font-family:var(--mono);}
+  .add-card .add-text{width:100%;background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:5px 7px;font-size:12px;box-sizing:border-box;}
+  .add-card button{background:var(--panel2);border:1px solid var(--border);color:var(--dim);border-radius:5px;padding:5px;font-size:11px;font-family:var(--mono);}
+  .add-card button:hover{border-color:var(--cyan);color:var(--cyan);}
+
+  .hid-row.editing-row{align-items:center;}
+  .hid-edit-label{width:100%;background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:6px 8px;font-size:13px;box-sizing:border-box;}
+  .hid-edit-meta{width:80px;background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:6px 8px;font-size:12.5px;font-family:var(--mono);}
+  .add-hid-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;}
+  .add-hid-row input{background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:7px 10px;font-size:13px;}
+  .add-hid-row input#add-hid-label{flex:1;min-width:160px;}
+  .add-hid-row input#add-hid-meta{width:100px;}
+  .add-hid-row button{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:7px 14px;font-size:12.5px;font-family:var(--mono);}
+  .add-hid-row button:hover{border-color:var(--cyan);color:var(--cyan);}
+
+  .callout{position:relative;}
+  .callout.editing{flex-direction:row;align-items:flex-start;}
+  .callout-actions{position:absolute;top:10px;right:12px;}
+  .add-pilar-row{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;align-items:center;}
+  .add-pilar-row input,.add-pilar-row select{background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:7px 10px;font-size:12.5px;}
+  .add-pilar-row input#add-pilar-icon{width:56px;text-align:center;}
+  .add-pilar-row input#add-pilar-titulo{flex:1;min-width:140px;}
+  .add-pilar-row input#add-pilar-texto{flex:2;min-width:180px;}
+  .add-pilar-row button{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:7px 14px;font-size:12.5px;font-family:var(--mono);}
+  .add-pilar-row button:hover{border-color:var(--violet);color:var(--violet);}
+
+  .habit-table td:first-child{position:relative;padding-right:24px;}
+  .habit-del{background:none;border:none;color:var(--dim2);font-size:11px;cursor:pointer;position:absolute;right:2px;top:50%;transform:translateY(-50%);}
+  .habit-del:hover{color:var(--red);}
+  .add-habit-row{display:flex;gap:8px;margin-top:14px;}
+  .add-habit-row input{flex:1;background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:7px 10px;font-size:13px;}
+  .add-habit-row button{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:7px 14px;font-size:12.5px;font-family:var(--mono);}
+  .add-habit-row button:hover{border-color:var(--green);color:var(--green);}
+
+  .add-midia-row{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+  .add-midia-row input{background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:8px 12px;font-size:13px;}
+  .add-midia-row input#add-midia-nome{flex:2;min-width:180px;}
+  .add-midia-row input#add-midia-tipo{flex:1;min-width:130px;}
+  .add-midia-row button{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:8px 16px;font-size:12.5px;font-family:var(--mono);white-space:nowrap;}
+  .add-midia-row button:hover{border-color:var(--cyan);color:var(--cyan);}
+  table.midias button[data-midia-del]{background:none;border:none;color:var(--dim2);cursor:pointer;font-size:13px;}
+  table.midias button[data-midia-del]:hover{color:var(--red);}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const MEDIA_DEFAULT = [{"id": 1, "nome": "Ultraman: Rising", "tipo": "Filme"}, {"id": 2, "nome": "Titan A.E.", "tipo": "Filme"}, {"id": 3, "nome": "Arcadian", "tipo": "Filme"}, {"id": 4, "nome": "Savageland", "tipo": "Filme"}, {"id": 5, "nome": "Vampire Hunter D: Bloodlust", "tipo": "Filme"}, {"id": 6, "nome": "The Red Turtle", "tipo": "Filme"}, {"id": 7, "nome": "Birdking", "tipo": "Filme"}, {"id": 8, "nome": "The Lighthouse", "tipo": "Filme"}, {"id": 9, "nome": "Stalker", "tipo": "Filme"}, {"id": 10, "nome": "Nausicaä of the Valley of the Wind", "tipo": "Filme"}, {"id": 11, "nome": "Project Hail Mary", "tipo": "Filme"}, {"id": 12, "nome": "The Secret Life of Walter Mitty", "tipo": "Filme"}, {"id": 13, "nome": "Space Sweepers", "tipo": "Filme"}, {"id": 14, "nome": "Interstellar", "tipo": "Filme"}, {"id": 15, "nome": "Ad Astra", "tipo": "Filme"}, {"id": 16, "nome": "The Thing", "tipo": "Filme"}, {"id": 17, "nome": "Moon", "tipo": "Filme"}, {"id": 18, "nome": "2001: A Space Odyssey", "tipo": "Filme"}, {"id": 19, "nome": "The Martian", "tipo": "Filme"}, {"id": 20, "nome": "Arrival", "tipo": "Filme"}, {"id": 21, "nome": "The Deer King", "tipo": "Filme"}, {"id": 22, "nome": "Paprika", "tipo": "Filme"}, {"id": 23, "nome": "Annihilation", "tipo": "Filme"}, {"id": 24, "nome": "The Fountain", "tipo": "Filme"}, {"id": 25, "nome": "Made in Abyss", "tipo": "Série/Anime"}, {"id": 26, "nome": "Pluto", "tipo": "Série/Anime"}, {"id": 27, "nome": "Violet Evergarden", "tipo": "Série/Anime"}, {"id": 28, "nome": "Cyberpunk: Edgerunners", "tipo": "Série/Anime"}, {"id": 29, "nome": "Terror in Resonance", "tipo": "Série/Anime"}, {"id": 30, "nome": "Devilman Crybaby", "tipo": "Série/Anime"}, {"id": 31, "nome": "Delicious in Dungeon", "tipo": "Série/Anime"}, {"id": 32, "nome": "Sonny Boy", "tipo": "Série/Anime"}, {"id": 33, "nome": "Pantheon", "tipo": "Série/Anime"}, {"id": 34, "nome": "The Midnight Gospel", "tipo": "Série/Anime"}, {"id": 35, "nome": "Over the Garden Wall", "tipo": "Série/Anime"}, {"id": 36, "nome": "Scavengers Reign", "tipo": "Série/Anime"}, {"id": 37, "nome": "Dark", "tipo": "Série/Anime"}, {"id": 38, "nome": "Serial Experiments Lain", "tipo": "Série/Anime"}, {"id": 39, "nome": "Ergo Proxy", "tipo": "Série/Anime"}, {"id": 40, "nome": "Texhnolyze", "tipo": "Série/Anime"}, {"id": 41, "nome": "Haibane Renmei", "tipo": "Série/Anime"}, {"id": 42, "nome": "Iria: Zeiram the Animation", "tipo": "Série/Anime"}, {"id": 43, "nome": "Blue Submarine No. 6", "tipo": "Série/Anime"}, {"id": 44, "nome": "Arjuna", "tipo": "Série/Anime"}, {"id": 45, "nome": "Casshern Sins", "tipo": "Série/Anime"}, {"id": 46, "nome": "3×3 Eyes", "tipo": "Série/Anime"}, {"id": 47, "nome": "Geneshaft", "tipo": "Série/Anime"}, {"id": 48, "nome": "Eureka Seven", "tipo": "Série/Anime"}, {"id": 49, "nome": "Akira", "tipo": "Série/Anime"}, {"id": 50, "nome": "Neo Ranga", "tipo": "Série/Anime"}, {"id": 51, "nome": "Ninja Scroll", "tipo": "Série/Anime"}, {"id": 52, "nome": "Samurai Horror Tales (Ayakashi)", "tipo": "Série/Anime"}, {"id": 53, "nome": "Hellsing", "tipo": "Série/Anime"}, {"id": 54, "nome": "Wolf's Rain", "tipo": "Série/Anime"}, {"id": 55, "nome": "Odd Taxi", "tipo": "Série/Anime"}, {"id": 56, "nome": "D.Gray-man", "tipo": "Série/Anime"}, {"id": 57, "nome": "Great Pretender", "tipo": "Série/Anime"}, {"id": 58, "nome": "7 Fates: Chakho", "tipo": "Série/Anime"}, {"id": 59, "nome": "Now and Then, Here and There", "tipo": "Série/Anime"}, {"id": 60, "nome": "Katsuhiro Otomo's Memories", "tipo": "Série/Anime"}, {"id": 61, "nome": "Gun×Sword", "tipo": "Série/Anime"}, {"id": 62, "nome": "Sekiro anime (em breve)", "tipo": "Série/Anime"}, {"id": 63, "nome": "Neon Genesis Evangelion", "tipo": "Série/Anime"}, {"id": 64, "nome": "Heroic Age", "tipo": "Série/Anime"}, {"id": 65, "nome": "To Be Hero X", "tipo": "Série/Anime"}, {"id": 66, "nome": "Paranoia Agent", "tipo": "Série/Anime"}, {"id": 67, "nome": "Mononoke", "tipo": "Série/Anime"}, {"id": 68, "nome": "100 Metros Komiya", "tipo": "Série/Anime"}, {"id": 69, "nome": "Mistborn", "tipo": "Livro/Novel"}, {"id": 70, "nome": "The Stormlight Archive", "tipo": "Livro/Novel"}, {"id": 71, "nome": "Yumi and the Nightmare Painter", "tipo": "Livro/Novel"}, {"id": 72, "nome": "The Epic of Gilgamesh", "tipo": "Livro/Novel"}, {"id": 73, "nome": "The Three-Body Problem", "tipo": "Livro/Novel"}, {"id": 74, "nome": "Lord of the Mysteries", "tipo": "Livro/Novel"}, {"id": 75, "nome": "Shadow Slave", "tipo": "Livro/Novel"}, {"id": 76, "nome": "The Bugle Call", "tipo": "Mangá/Manhwa"}, {"id": 77, "nome": "Tower Dungeon", "tipo": "Mangá/Manhwa"}, {"id": 78, "nome": "The Girl from the Other Side", "tipo": "Mangá/Manhwa"}, {"id": 79, "nome": "Centuria", "tipo": "Mangá/Manhwa"}, {"id": 80, "nome": "Yajin Tensei", "tipo": "Mangá/Manhwa"}, {"id": 81, "nome": "Witch Hat Atelier", "tipo": "Mangá/Manhwa"}, {"id": 82, "nome": "Dorohedoro", "tipo": "Mangá/Manhwa"}, {"id": 83, "nome": "Hell's Paradise: Jigokuraku", "tipo": "Mangá/Manhwa"}, {"id": 84, "nome": "Nippon Sangoku", "tipo": "Mangá/Manhwa"}, {"id": 85, "nome": "Sentenced to Be a Hero", "tipo": "Mangá/Manhwa"}, {"id": 86, "nome": "Hero X", "tipo": "Mangá/Manhwa"}, {"id": 87, "nome": "The Water Magician", "tipo": "Mangá/Manhwa"}, {"id": 88, "nome": "Clevatess", "tipo": "Mangá/Manhwa"}, {"id": 89, "nome": "Mage Again", "tipo": "Mangá/Manhwa"}, {"id": 90, "nome": "The Tale of the Skeleton Messenger", "tipo": "Mangá/Manhwa"}, {"id": 91, "nome": "Promised Orchid", "tipo": "Mangá/Manhwa"}, {"id": 92, "nome": "Ichi the Witch", "tipo": "Mangá/Manhwa"}, {"id": 93, "nome": "Grimgar of Fantasy and Ash", "tipo": "Mangá/Manhwa"}, {"id": 94, "nome": "Blame!", "tipo": "Mangá/Manhwa"}, {"id": 95, "nome": "Claymore", "tipo": "Mangá/Manhwa"}, {"id": 96, "nome": "Land of the Lustrous", "tipo": "Mangá/Manhwa"}, {"id": 97, "nome": "Goodnight Punpun", "tipo": "Mangá/Manhwa"}, {"id": 98, "nome": "Homunculus", "tipo": "Mangá/Manhwa"}, {"id": 99, "nome": "Girls' Last Tour", "tipo": "Mangá/Manhwa"}, {"id": 100, "nome": "Biomega", "tipo": "Mangá/Manhwa"}, {"id": 101, "nome": "Biomeat: Nectar", "tipo": "Mangá/Manhwa"}, {"id": 102, "nome": "Hideout", "tipo": "Mangá/Manhwa"}, {"id": 103, "nome": "Lament of the Lamb", "tipo": "Mangá/Manhwa"}, {"id": 104, "nome": "The Summit of the Gods", "tipo": "Mangá/Manhwa"}, {"id": 105, "nome": "Shigurui", "tipo": "Mangá/Manhwa"}, {"id": 106, "nome": "Spirit Circle", "tipo": "Mangá/Manhwa"}, {"id": 107, "nome": "Uzumaki", "tipo": "Mangá/Manhwa"}, {"id": 108, "nome": "Holyland", "tipo": "Mangá/Manhwa"}, {"id": 109, "nome": "Jiraishin", "tipo": "Mangá/Manhwa"}, {"id": 110, "nome": "Emanon", "tipo": "Mangá/Manhwa"}, {"id": 111, "nome": "Soil", "tipo": "Mangá/Manhwa"}, {"id": 112, "nome": "Dungeon Seeker", "tipo": "Mangá/Manhwa"}, {"id": 113, "nome": "The Flowers of Evil", "tipo": "Mangá/Manhwa"}, {"id": 114, "nome": "Berserk of Gluttony", "tipo": "Mangá/Manhwa"}, {"id": 115, "nome": "Record of Ragnarok", "tipo": "Mangá/Manhwa"}, {"id": 116, "nome": "Choujin X", "tipo": "Mangá/Manhwa"}, {"id": 117, "nome": "Orb: On the Movements of the Earth", "tipo": "Mangá/Manhwa"}, {"id": 118, "nome": "Barbarian Quest", "tipo": "Mangá/Manhwa"}, {"id": 119, "nome": "Ghost Blade", "tipo": "Mangá/Manhwa"}, {"id": 120, "nome": "Her Summon", "tipo": "Mangá/Manhwa"}, {"id": 121, "nome": "Ordeal", "tipo": "Mangá/Manhwa"}, {"id": 122, "nome": "The Wolf Never Sleeps", "tipo": "Mangá/Manhwa"}, {"id": 123, "nome": "The World After the Fall", "tipo": "Mangá/Manhwa"}, {"id": 124, "nome": "The Live", "tipo": "Mangá/Manhwa"}, {"id": 125, "nome": "There Are No Bad Heroes in This World", "tipo": "Mangá/Manhwa"}, {"id": 126, "nome": "The Superhuman Era", "tipo": "Mangá/Manhwa"}, {"id": 127, "nome": "Book of the Dead", "tipo": "Mangá/Manhwa"}, {"id": 128, "nome": "The Reincarnation of the Veteran Soldier", "tipo": "Mangá/Manhwa"}, {"id": 129, "nome": "Hellper", "tipo": "Mangá/Manhwa"}, {"id": 130, "nome": "Jagaan", "tipo": "Mangá/Manhwa"}, {"id": 131, "nome": "Trump", "tipo": "Mangá/Manhwa"}, {"id": 132, "nome": "Deep Sea", "tipo": "Mangá/Manhwa"}, {"id": 133, "nome": "The Spark in Your Eyes", "tipo": "Mangá/Manhwa"}, {"id": 134, "nome": "On the Way to Meet Mom", "tipo": "Mangá/Manhwa"}, {"id": 135, "nome": "If AI Ruled the World", "tipo": "Mangá/Manhwa"}, {"id": 136, "nome": "Kiss Wood", "tipo": "Mangá/Manhwa"}, {"id": 137, "nome": "Tiger Coming In", "tipo": "Mangá/Manhwa"}, {"id": 138, "nome": "Dead Knights Gunther", "tipo": "Mangá/Manhwa"}, {"id": 139, "nome": "Jagan", "tipo": "Mangá/Manhwa"}, {"id": 140, "nome": "Usogui", "tipo": "Mangá/Manhwa"}, {"id": 141, "nome": "Vinland Saga", "tipo": "Mangá/Manhwa"}, {"id": 142, "nome": "The Climber", "tipo": "Mangá/Manhwa"}, {"id": 143, "nome": "20th Century Boys", "tipo": "Mangá/Manhwa"}, {"id": 144, "nome": "Berserk", "tipo": "Mangá/Manhwa"}, {"id": 145, "nome": "Vagabond", "tipo": "Mangá/Manhwa"}, {"id": 146, "nome": "Monster", "tipo": "Mangá/Manhwa"}, {"id": 147, "nome": "Gantz", "tipo": "Mangá/Manhwa"}, {"id": 148, "nome": "Kingdom", "tipo": "Mangá/Manhwa"}, {"id": 149, "nome": "The Horizon", "tipo": "Mangá/Manhwa"}, {"id": 150, "nome": "Lookback", "tipo": "Mangá/Manhwa"}, {"id": 151, "nome": "Kimi wa Houkago Insomnia", "tipo": "Mangá/Manhwa"}, {"id": 152, "nome": "Ruri Dragon", "tipo": "Mangá/Manhwa"}, {"id": 153, "nome": "The World Is Mine", "tipo": "Mangá/Manhwa"}, {"id": 154, "nome": "I Am a Hero", "tipo": "Mangá/Manhwa"}, {"id": 155, "nome": "Blood on the Tracks", "tipo": "Mangá/Manhwa"}, {"id": 156, "nome": "Vagrant Soldier Ares", "tipo": "Mangá/Manhwa"}, {"id": 157, "nome": "Tower of God", "tipo": "Mangá/Manhwa"}, {"id": 158, "nome": "Doom Breaker", "tipo": "Mangá/Manhwa"}, {"id": 159, "nome": "Blade of the Phantom Master", "tipo": "Mangá/Manhwa"}, {"id": 160, "nome": "Special Civil Servant", "tipo": "Mangá/Manhwa"}, {"id": 161, "nome": "The Breaker", "tipo": "Mangá/Manhwa"}, {"id": 162, "nome": "Chronicles of the Lazy Sovereign", "tipo": "Mangá/Manhwa"}, {"id": 163, "nome": "Latna Saga: Survival of a Sword King", "tipo": "Mangá/Manhwa"}, {"id": 164, "nome": "Warrior Kariel", "tipo": "Mangá/Manhwa"}, {"id": 165, "nome": "Fifth Class", "tipo": "Mangá/Manhwa"}, {"id": 166, "nome": "The House Without Time", "tipo": "Mangá/Manhwa"}, {"id": 167, "nome": "Dungeon Odyssey", "tipo": "Mangá/Manhwa"}, {"id": 168, "nome": "Exorcism Records", "tipo": "Mangá/Manhwa"}, {"id": 169, "nome": "Lessa", "tipo": "Mangá/Manhwa"}, {"id": 170, "nome": "Sword Sheath's Child", "tipo": "Mangá/Manhwa"}, {"id": 171, "nome": "Hardcore Leveling Warrior: Earth Game", "tipo": "Mangá/Manhwa"}, {"id": 172, "nome": "Wild West Murim", "tipo": "Mangá/Manhwa"}, {"id": 173, "nome": "Player", "tipo": "Mangá/Manhwa"}, {"id": 174, "nome": "Distant Sky", "tipo": "Mangá/Manhwa"}, {"id": 175, "nome": "The Shepherd Wizard", "tipo": "Mangá/Manhwa"}, {"id": 176, "nome": "Nagyunn Ember Knight", "tipo": "Mangá/Manhwa"}, {"id": 177, "nome": "Song of the Sky Walkers", "tipo": "Mangá/Manhwa"}, {"id": 178, "nome": "Journey of Iron and Ice", "tipo": "Mangá/Manhwa"}, {"id": 179, "nome": "War of Corpses", "tipo": "Mangá/Manhwa"}, {"id": 180, "nome": "The Last Passage", "tipo": "Mangá/Manhwa"}, {"id": 181, "nome": "The Gray Mark", "tipo": "Mangá/Manhwa"}, {"id": 182, "nome": "Existence", "tipo": "Mangá/Manhwa"}, {"id": 183, "nome": "Katana ZERO", "tipo": "Jogo"}, {"id": 184, "nome": "ULTRAKILL", "tipo": "Jogo"}, {"id": 185, "nome": "Rain World", "tipo": "Jogo"}, {"id": 186, "nome": "GRIS", "tipo": "Jogo"}, {"id": 187, "nome": "Blasphemous", "tipo": "Jogo"}, {"id": 188, "nome": "Stray", "tipo": "Jogo"}, {"id": 189, "nome": "Disco Elysium", "tipo": "Jogo"}, {"id": 190, "nome": "Return of the Obra Dinn", "tipo": "Jogo"}, {"id": 191, "nome": "Outer Wilds", "tipo": "Jogo"}, {"id": 192, "nome": "Little Misfortune", "tipo": "Jogo"}, {"id": 193, "nome": "Cairn", "tipo": "Jogo"}, {"id": 194, "nome": "Darkwood", "tipo": "Jogo"}, {"id": 195, "nome": "Hollow Knight", "tipo": "Jogo"}, {"id": 196, "nome": "Pathologic 2", "tipo": "Jogo"}, {"id": 197, "nome": "Sekiro: Shadows Die Twice", "tipo": "Jogo"}, {"id": 198, "nome": "Planet of Lana", "tipo": "Jogo"}, {"id": 199, "nome": "Spirit Hunter", "tipo": "Jogo"}];
+const ROTINA = [{"id": "r1", "time": "04:20", "atividade": "Acordar + 5 min de alongamento", "periodo": "manha"}, {"id": "r2", "time": "04:25", "atividade": "Café: tapioca + 3 ovos", "periodo": "manha"}, {"id": "r3", "time": "04:40", "atividade": "Mochila pronta + sair p/ fretado (hidratar até 05:20)", "periodo": "manha"}, {"id": "r4", "time": "05:20", "atividade": "Início do turno no CD", "periodo": "trabalho"}, {"id": "r5", "time": "09:00", "atividade": "Lanche: pão + pasta de amendoim", "periodo": "trabalho"}, {"id": "r6", "time": "12:00", "atividade": "Almoço no refeitório", "periodo": "trabalho"}, {"id": "r7", "time": "15:50", "atividade": "Fretado de volta", "periodo": "treino"}, {"id": "r8", "time": "16:33", "atividade": "Vitamina pré-treino (700 kcal)", "periodo": "treino"}, {"id": "r9", "time": "17:00", "atividade": "Academia (máx 60 min — registrar no Hevy)", "periodo": "treino"}, {"id": "r10", "time": "18:30", "atividade": "Marmita pós-treino", "periodo": "treino"}, {"id": "r11", "time": "19:00", "atividade": "Curso de Fotografia", "periodo": "curso"}, {"id": "r12", "time": "21:00", "atividade": "Cortar água", "periodo": "curso"}, {"id": "r13", "time": "22:50", "atividade": "Jantar + chuveiro / higiene do sono", "periodo": "noite"}, {"id": "r14", "time": "23:30", "atividade": "Dormir", "periodo": "noite"}];
+const HIDRATACAO_DEF = [{"id": "h1", "label": "Até 05:20 (fretado)", "meta": 500}, {"id": "h2", "label": "Trabalho (05:20–15:50)", "meta": 1500}, {"id": "h3", "label": "Treino (16:15–18:00)", "meta": 700}, {"id": "h4", "label": "Curso (18:00–21:00)", "meta": 300}];
+const PILARES = [{"icon": "🛌", "titulo": "SONO — Inegociável", "texto": "Dormir até 23:30 · Despertar 04:20 (5h de sono). Celular longe da cama.", "cor": "amber"}, {"icon": "🍳", "titulo": "MARMITAS", "texto": "Cozinhar apenas domingo e quarta. Marmitas das 18h e jantares das 22h prontos em potes.", "cor": "green"}, {"icon": "🎯", "titulo": "META CALÓRICA", "texto": "3.100 kcal/dia — não pular café da manhã. Atrasou? Bate vitamina e leva no fretado.", "cor": "cyan"}, {"icon": "🧠", "titulo": "RESET DOPAMINÉRGICO", "texto": "Zonas de perigo: ócio pós-22h e fins de semana. Sem rolagem infinita / sem tela após o jantar.", "cor": "violet"}];
+const HABITOS = ["Dormiu até 23:30", "Cozinhou (dom/qua)", "Sem tela pós-jantar"];
+const TAGS_DEFAULT = [{"cat": "Rotina", "cor": "amber", "tags": ["#manha", "#trabalho", "#treino", "#curso", "#noite"]}, {"cat": "Mídias", "cor": "cyan", "tags": ["#filme", "#serie-anime", "#livro-novel", "#manga-manhwa", "#jogo", "#sci-fi", "#cyberpunk", "#dark-fantasy", "#soulslike", "#rewatch"]}, {"cat": "Disciplina", "cor": "violet", "tags": ["#prioridade-alta", "#foco", "#revisar", "#zona-de-perigo"]}, {"cat": "Geral", "cor": "green", "tags": ["#urgente", "#ideia", "#compras"]}];
+const DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+
+const PERIOD_COLOR = {manha:'var(--amber)', trabalho:'var(--text)', treino:'var(--green)', curso:'var(--violet)', noite:'var(--indigo)'};
+const PERIOD_LABEL = {manha:'Manhã', trabalho:'Trabalho', treino:'Treino', curso:'Curso', noite:'Noite'};
+const COLOR_VAR = {amber:'var(--amber)', green:'var(--green)', cyan:'var(--cyan)', violet:'var(--violet)', indigo:'var(--indigo)'};
+
+let state = {
+  section: 'home',
+  routineChecks: {},
+  hydration: {},
+  habits: {},
+  mediaOverrides: {},
+  customTags: [],
+  agenda: {},
+  // Dados agora editáveis (inicializados a partir dos arrays padrão, mas
+  // sobrescritos pelo que estiver salvo no navegador).
+  rotina: [...ROTINA],
+  hidratacaoDef: [...HIDRATACAO_DEF],
+  pilares: [...PILARES],
+  habitosDef: [...HABITOS],
+  media: [...MEDIA_DEFAULT],
+  editingRotina: null,
+  editingPilar: null,
+  editingHid: null,
+  loaded: false
+};
+
+function uid(prefix){ return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+/* Camada de persistência: localStorage (funciona como site/PWA independente,
+   fora do ambiente Claude). Prefixo evita colisão com outras chaves do navegador. */
+const LS_PREFIX = 'control-room:';
+async function safeGet(key){
+  try{ const v = window.localStorage.getItem(LS_PREFIX+key); return v; }
+  catch(e){ return null; }
+}
+async function safeSet(key, value){
+  try{ window.localStorage.setItem(LS_PREFIX+key, value); }catch(e){ console.error('storage set failed', key, e); }
+}
+async function safeDelete(key){
+  try{ window.localStorage.removeItem(LS_PREFIX+key); }catch(e){}
+}
+
+async function loadAll(){
+  const [rc, hy, hb, mo, ct, ag, rot, hdef, pil, hab, med] = await Promise.all([
+    safeGet('routine-checks'), safeGet('hydration-log'), safeGet('habit-tracker'),
+    safeGet('media-overrides'), safeGet('custom-tags'), safeGet('agenda-items'),
+    safeGet('rotina-items'), safeGet('hidratacao-def'), safeGet('pilares-items'),
+    safeGet('habitos-def'), safeGet('media-items')
+  ]);
+  state.routineChecks = rc ? JSON.parse(rc) : {};
+  state.hydration = hy ? JSON.parse(hy) : {};
+  state.habits = hb ? JSON.parse(hb) : {};
+  state.mediaOverrides = mo ? JSON.parse(mo) : {};
+  state.customTags = ct ? JSON.parse(ct) : [];
+  state.agenda = ag ? JSON.parse(ag) : {};
+  state.rotina = rot ? JSON.parse(rot) : [...ROTINA];
+  state.hidratacaoDef = hdef ? JSON.parse(hdef) : [...HIDRATACAO_DEF];
+  state.pilares = pil ? JSON.parse(pil) : [...PILARES];
+  state.habitosDef = hab ? JSON.parse(hab) : [...HABITOS];
+  state.media = med ? JSON.parse(med) : [...MEDIA_DEFAULT];
+  state.loaded = true;
+  render();
+}
+
+async function saveRotina(){ await safeSet('rotina-items', JSON.stringify(state.rotina)); }
+async function saveHidratacaoDef(){ await safeSet('hidratacao-def', JSON.stringify(state.hidratacaoDef)); }
+async function savePilares(){ await safeSet('pilares-items', JSON.stringify(state.pilares)); }
+async function saveHabitosDef(){ await safeSet('habitos-def', JSON.stringify(state.habitosDef)); }
+async function saveMedia(){ await safeSet('media-items', JSON.stringify(state.media)); }
+
+function nowMinutes(){ const d = new Date(); return d.getHours()*60 + d.getMinutes(); }
+function toMin(t){ const [h,m] = t.split(':').map(Number); return h*60+m; }
+
+function currentRoutineId(){
+  if(!state.rotina.length) return null;
+  const nm = nowMinutes();
+  const sorted = [...state.rotina].sort((a,b)=>toMin(a.time)-toMin(b.time));
+  let chosen = sorted[sorted.length-1];
+  for(const r of sorted){ if(toMin(r.time) <= nm) chosen = r; }
+  if(nm < toMin(sorted[0].time)) chosen = sorted[sorted.length-1];
+  return chosen.id;
+}
+
+function fmtClock(){
+  const d = new Date();
+  return d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+
+function bar(value, max){
+  const pct = max>0 ? Math.min(100, Math.round((value/max)*100)) : 0;
+  return pct;
+}
+
+function el(html){ const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+function escHtml(s){ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escAttr(s){ return escHtml(s).replace(/"/g,'&quot;'); }
+
+function setSection(s){ state.section = s; render(); window.scrollTo({top:0,behavior:'instant'}); }
+
+/* ---------------- RENDER ---------------- */
+function render(){
+  const app = document.getElementById('app');
+  if(!state.loaded){ app.innerHTML = '<div style="padding:60px;text-align:center;color:var(--dim);font-family:var(--mono);">carregando...</div>'; return; }
+
+  const curId = currentRoutineId();
+  const curRoutine = curId ? state.rotina.find(r=>r.id===curId) : null;
+
+  app.innerHTML = `
+    <div class="hud">
+      <div class="hud-inner">
+        <div class="hud-brand">
+          <div class="hud-dot"></div>
+          <div class="hud-title">// CONTROL_ROOM<span class="cursor">_</span></div>
+        </div>
+        <div class="nav">
+          ${navBtn('home','Dashboard')}
+          ${navBtn('rotina','Rotina')}
+          ${navBtn('hidratacao','Hidratação')}
+          ${navBtn('pilares','Pilares')}
+          ${navBtn('midias','Mídias')}
+          ${navBtn('tags','Tags')}
+        </div>
+        <div class="hud-status">
+          <span class="hud-badge">${fmtClock()}</span>
+          ${curRoutine ? `<span class="hud-badge" style="color:${PERIOD_COLOR[curRoutine.periodo]};border-color:${PERIOD_COLOR[curRoutine.periodo]}">AGORA · ${PERIOD_LABEL[curRoutine.periodo].toUpperCase()}</span>` : ''}
+        </div>
+      </div>
+    </div>
+    <div class="wrap" id="content"></div>
+  `;
+
+  const content = document.getElementById('content');
+  if(state.section==='home') content.appendChild(renderHome(curId));
+  else if(state.section==='rotina') content.appendChild(renderRotina(curId));
+  else if(state.section==='hidratacao') content.appendChild(renderHidratacao());
+  else if(state.section==='pilares') content.appendChild(renderPilares());
+  else if(state.section==='midias') content.appendChild(renderMidias());
+  else if(state.section==='tags') content.appendChild(renderTags());
+
+  bindEvents();
+}
+
+function navBtn(id,label){
+  return `<button data-nav="${id}" class="${state.section===id?'active':''}">${label}</button>`;
+}
+
+/* ---------- HOME ---------- */
+function renderHome(curId){
+  const wrapper = el(`<div></div>`);
+  wrapper.innerHTML = `
+    <div class="home-head">
+      <div class="eyebrow">Painel pessoal</div>
+      <h1>DASHBOARD</h1>
+      <p>Estrutura viva da sua rotina, disciplina e biblioteca de mídias — tudo em um lugar, com persistência local.</p>
+    </div>
+    <div class="cols3">
+      <div class="colgroup">
+        ${navCard('rotina','🕐','Cronograma de Rotina Diária','Board por período (manhã / trabalho / treino / curso / noite), com checkboxes do dia.','cyan')}
+        ${navCard('hidratacao','💧','Cronograma de Hidratação','Metas por período + progresso visual em tempo real.','cyan')}
+      </div>
+      <div class="colgroup">
+        ${navCard('pilares','🧠','Pilares da Disciplina','Regras inegociáveis + tracker semanal de hábitos.','violet')}
+        ${navCard('midias','🎬','Mídias & Cultura','199 itens — filmes, séries/animes, livros, mangás/manhwas e jogos.','violet')}
+      </div>
+      <div class="colgroup">
+        ${navCard('tags','🏷️','Central de Tags','Padronização de tags por categoria, com cor de referência.','green')}
+      </div>
+    </div>
+    <div class="section-card">
+      <h3>📅 Agenda da Semana <span class="reset" data-reset="agenda-items">limpar</span></h3>
+      <div id="agenda-box"></div>
+    </div>
+    <div class="footer-note">DADOS SALVOS LOCALMENTE NO SEU NAVEGADOR — APENAS VOCÊ TEM ACESSO</div>
+  `;
+  wrapper.querySelector('#agenda-box').appendChild(renderAgenda());
+  return wrapper;
+}
+
+function navCard(section, icon, title, desc, color){
+  return `
+    <a class="navcard" data-nav="${section}" style="--accent:var(--${color})">
+      <div class="navcard-bar"></div>
+      <div class="navcard-top"><span class="navcard-icon">${icon}</span><span class="navcard-title">${title}</span></div>
+      <p class="navcard-desc">${desc}</p>
+      <span class="navcard-arrow">→</span>
+    </a>`;
+}
+
+/* ---------- ROTINA ---------- */
+function renderRotina(curId){
+  const wrapper = el(`<div></div>`);
+  const periods = ['manha','trabalho','treino','curso','noite'];
+  const cols = periods.map(p=>{
+    const items = state.rotina.filter(r=>r.periodo===p).sort((a,b)=>toMin(a.time)-toMin(b.time));
+    const cards = items.map(r=>{
+      const checked = !!state.routineChecks[r.id];
+      const isNow = r.id===curId;
+      const editing = state.editingRotina===r.id;
+      if(editing){
+        return `
+          <div class="card editing">
+            <div class="edit-row">
+              <input type="text" class="edit-time" data-edit-rotina-time="${r.id}" value="${escAttr(r.time)}" placeholder="00:00"/>
+              <select data-edit-rotina-periodo="${r.id}">
+                ${periods.map(pp=>`<option value="${pp}" ${pp===p?'selected':''}>${PERIOD_LABEL[pp]}</option>`).join('')}
+              </select>
+            </div>
+            <textarea class="edit-text" data-edit-rotina-atividade="${r.id}">${escHtml(r.atividade)}</textarea>
+            <div class="edit-actions">
+              <button class="btn btn-sm" data-rotina-save="${r.id}">Salvar</button>
+              <button class="btn btn-sm" data-rotina-cancel="1">Cancelar</button>
+            </div>
+          </div>`;
+      }
+      return `
+        <div class="card ${checked?'done':''} ${isNow?'now':''}">
+          <div class="card-time">${r.time}${isNow?' · AGORA':''}</div>
+          <div class="card-row">
+            <input type="checkbox" data-routine-check="${r.id}" ${checked?'checked':''}/>
+            <span class="card-text">${escHtml(r.atividade)}</span>
+          </div>
+          <div class="card-actions">
+            <button data-rotina-edit="${r.id}" title="Editar">✎</button>
+            <button data-rotina-del="${r.id}" title="Excluir">✕</button>
+          </div>
+        </div>`;
+    }).join('');
+    return `
+      <div class="board-col">
+        <div class="board-col-head" style="background:${PERIOD_COLOR[p]}22;color:${PERIOD_COLOR[p]};border-bottom:1px solid ${PERIOD_COLOR[p]}55;">${PERIOD_LABEL[p]}</div>
+        <div class="board-col-body">
+          ${cards}
+          <div class="add-card">
+            <input type="text" placeholder="hh:mm" class="add-time" data-add-rotina-time="${p}"/>
+            <input type="text" placeholder="+ nova atividade" class="add-text" data-add-rotina-text="${p}"/>
+            <button data-add-rotina-btn="${p}">Adicionar</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  const total = state.rotina.length;
+  const done = state.rotina.filter(r=>state.routineChecks[r.id]).length;
+
+  wrapper.innerHTML = `
+    <div class="page-head">
+      <h1>🕐 Cronograma de Rotina Diária</h1>
+      <span class="sub">${done}/${total} blocos concluídos hoje</span>
+      <span class="reset" data-reset="routine-checks" style="margin-left:auto;">resetar dia</span>
+    </div>
+    <div class="board">${cols}</div>
+  `;
+  return wrapper;
+}
+
+/* ---------- HIDRATACAO ---------- */
+function renderHidratacao(){
+  const wrapper = el(`<div></div>`);
+  let totalMeta = 0, totalCons = 0;
+  const rows = state.hidratacaoDef.map(h=>{
+    const cons = state.hydration[h.id] || 0;
+    totalMeta += h.meta; totalCons += cons;
+    const pct = bar(cons, h.meta);
+    const color = pct>=100 ? 'var(--green)' : 'var(--cyan)';
+    if(state.editingHid===h.id){
+      return `
+        <div class="hid-row editing-row">
+          <input type="text" class="hid-edit-label" data-edit-hid-label="${h.id}" value="${escAttr(h.label)}"/>
+          <input type="number" class="hid-edit-meta" data-edit-hid-meta="${h.id}" value="${h.meta}" min="0" step="50"/>
+          <div></div><div></div>
+          <div class="edit-actions"><button class="btn btn-sm" data-hid-save="${h.id}">Salvar</button><button class="btn btn-sm" data-hid-cancel="1">Cancelar</button></div>
+        </div>`;
+    }
+    return `
+      <div class="hid-row">
+        <div>${escHtml(h.label)}</div>
+        <div style="font-family:var(--mono);color:var(--dim);">${h.meta} ml</div>
+        <div><input class="hid-input" type="number" min="0" step="50" data-hyd="${h.id}" value="${cons}"/> ml</div>
+        <div class="barwrap"><div class="bartrack"><div class="barfill" style="width:${pct}%;background:${color};"></div></div><div class="barpct">${pct}%</div></div>
+        <div class="card-actions"><button data-hid-edit="${h.id}" title="Editar">✎</button><button data-hid-del="${h.id}" title="Excluir">✕</button></div>
+      </div>`;
+  }).join('');
+
+  const totalPct = bar(totalCons, totalMeta);
+
+  wrapper.innerHTML = `
+    <div class="page-head">
+      <h1>💧 Cronograma de Hidratação</h1>
+      <span class="sub">Meta total: ${totalMeta} ml</span>
+      <span class="reset" data-reset="hydration-log" style="margin-left:auto;">resetar dia</span>
+    </div>
+    <div class="section-card">
+      <div class="hid-row head"><div>Período</div><div>Meta</div><div>Consumido</div><div>Progresso</div><div></div></div>
+      ${rows}
+      <div class="hid-row" style="border-top:1px solid var(--border);margin-top:4px;">
+        <div style="font-weight:600;">Total do dia</div>
+        <div style="font-family:var(--mono);color:var(--dim);">${totalMeta} ml</div>
+        <div style="font-family:var(--mono);">${totalCons} ml</div>
+        <div class="barwrap"><div class="bartrack"><div class="barfill" style="width:${totalPct}%;background:var(--cyan);"></div></div><div class="barpct">${totalPct}%</div></div>
+        <div></div>
+      </div>
+      <div class="add-hid-row">
+        <input type="text" id="add-hid-label" placeholder="+ nome do período (ex: Tarde)"/>
+        <input type="number" id="add-hid-meta" placeholder="meta ml" min="0" step="50"/>
+        <button id="add-hid-btn">Adicionar período</button>
+      </div>
+    </div>
+    <p class="empty-note">Após 21:00 — cortar água. Atualize os campos "Consumido" ao longo do dia para acompanhar o progresso.</p>
+  `;
+  return wrapper;
+}
+
+/* ---------- PILARES ---------- */
+function renderPilares(){
+  const wrapper = el(`<div></div>`);
+  const cores = ['amber','green','cyan','violet','indigo'];
+  const callouts = state.pilares.map((p,pi)=>{
+    if(state.editingPilar===pi){
+      return `
+        <div class="callout editing" style="--accent:${COLOR_VAR[p.cor]}">
+          <div class="callout-icon">${p.icon}</div>
+          <div style="flex:1;">
+            <div class="edit-row">
+              <input type="text" class="edit-icon" data-edit-pilar-icon="${pi}" value="${escAttr(p.icon)}" maxlength="4"/>
+              <input type="text" class="edit-titulo" data-edit-pilar-titulo="${pi}" value="${escAttr(p.titulo)}"/>
+              <select data-edit-pilar-cor="${pi}">${cores.map(c=>`<option value="${c}" ${c===p.cor?'selected':''}>${c}</option>`).join('')}</select>
+            </div>
+            <textarea class="edit-text" data-edit-pilar-texto="${pi}">${escHtml(p.texto)}</textarea>
+            <div class="edit-actions"><button class="btn btn-sm" data-pilar-save="${pi}">Salvar</button><button class="btn btn-sm" data-pilar-cancel="1">Cancelar</button></div>
+          </div>
+        </div>`;
+    }
+    return `
+    <div class="callout" style="--accent:${COLOR_VAR[p.cor]}">
+      <div class="callout-icon">${p.icon}</div>
+      <div style="flex:1;"><div class="callout-title">${escHtml(p.titulo)}</div><p class="callout-text">${escHtml(p.texto)}</p></div>
+      <div class="card-actions callout-actions"><button data-pilar-edit="${pi}" title="Editar">✎</button><button data-pilar-del="${pi}" title="Excluir">✕</button></div>
+    </div>`;
+  }).join('');
+
+  const headerCells = DIAS.map(d=>`<th>${d}</th>`).join('');
+  const bodyRows = state.habitosDef.map((h,ri)=>{
+    const cells = DIAS.map((d,ci)=>{
+      const key = ri+'-'+ci;
+      const checked = !!state.habits[key];
+      return `<td><input type="checkbox" data-habit="${key}" ${checked?'checked':''}/></td>`;
+    }).join('');
+    return `<tr><td>${escHtml(h)}<button class="habit-del" data-habito-del="${ri}" title="Excluir hábito">✕</button></td>${cells}</tr>`;
+  }).join('');
+
+  wrapper.innerHTML = `
+    <div class="page-head"><h1>🧠 Pilares da Disciplina &amp; Organização Mental</h1></div>
+    ${callouts}
+    <div class="add-pilar-row">
+      <input type="text" id="add-pilar-icon" placeholder="ícone (ex: 🔥)" maxlength="4"/>
+      <input type="text" id="add-pilar-titulo" placeholder="+ título do pilar"/>
+      <input type="text" id="add-pilar-texto" placeholder="descrição"/>
+      <select id="add-pilar-cor">${cores.map(c=>`<option value="${c}">${c}</option>`).join('')}</select>
+      <button id="add-pilar-btn">Adicionar pilar</button>
+    </div>
+    <div class="section-card">
+      <h3>Tracker Semanal de Hábitos <span class="reset" data-reset="habit-tracker">limpar</span></h3>
+      <table class="habit-table"><thead><tr><th>Regra</th>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table>
+      <div class="add-habit-row">
+        <input type="text" id="add-habito-input" placeholder="+ novo hábito para rastrear"/>
+        <button id="add-habito-btn">Adicionar hábito</button>
+      </div>
+    </div>
+  `;
+  return wrapper;
+}
+
+/* ---------- MIDIAS ---------- */
+let midiaView = 'table';
+let midiaFilters = {tipo:'', status:'', q:''};
+
+function mergedMedia(){
+  return state.media.map(m=>{
+    const ov = state.mediaOverrides[m.id] || {};
+    return {...m, status: ov.status || 'Quero consumir', nota: ov.nota!=null ? ov.nota : ''};
+  });
+}
+
+function renderMidias(){
+  const wrapper = el(`<div></div>`);
+  const all = mergedMedia();
+  const tipos = [...new Set(state.media.map(m=>m.tipo))];
+  const statuses = ['Quero consumir','Em andamento','Completo','Pausado','Dropped'];
+
+  let filtered = all.filter(m=>{
+    if(midiaFilters.tipo && m.tipo!==midiaFilters.tipo) return false;
+    if(midiaFilters.status && m.status!==midiaFilters.status) return false;
+    if(midiaFilters.q && !m.nome.toLowerCase().includes(midiaFilters.q.toLowerCase())) return false;
+    return true;
+  });
+
+  const tiposExistentes = tipos.length ? tipos : ['Filme','Série/Anime','Livro/Novel','Mangá/Manhwa','Jogo'];
+
+  wrapper.innerHTML = `
+    <div class="page-head">
+      <h1>🎬 Mídias &amp; Cultura</h1>
+      <span class="sub">${all.length} itens no total</span>
+    </div>
+    <div class="add-midia-row">
+      <input type="text" id="add-midia-nome" placeholder="+ nome do título"/>
+      <input type="text" id="add-midia-tipo" placeholder="tipo (ex: Filme)" list="midia-tipo-options"/>
+      <datalist id="midia-tipo-options">${tiposExistentes.map(t=>`<option value="${t}">`).join('')}</datalist>
+      <button id="add-midia-btn">Adicionar título</button>
+    </div>
+    <div class="toolbar">
+      <input type="text" id="midia-search" placeholder="Buscar título..." value="${midiaFilters.q}"/>
+      <select id="midia-tipo"><option value="">Todos os tipos</option>${tipos.map(t=>`<option value="${t}" ${midiaFilters.tipo===t?'selected':''}>${t}</option>`).join('')}</select>
+      <select id="midia-status"><option value="">Todos os status</option>${statuses.map(s=>`<option value="${s}" ${midiaFilters.status===s?'selected':''}>${s}</option>`).join('')}</select>
+      <div class="viewtabs">
+        <button data-view="table" class="${midiaView==='table'?'active':''}">Table</button>
+        <button data-view="gallery" class="${midiaView==='gallery'?'active':''}">Gallery</button>
+        <button data-view="board" class="${midiaView==='board'?'active':''}">Board</button>
+      </div>
+      <span class="count-pill">${filtered.length} resultado(s)</span>
+    </div>
+    <div id="midia-body"></div>
+  `;
+
+  const body = wrapper.querySelector('#midia-body');
+  if(midiaView==='table') body.appendChild(renderMidiaTable(filtered, statuses));
+  else if(midiaView==='gallery') body.appendChild(renderMidiaGallery(filtered, statuses));
+  else body.appendChild(renderMidiaBoard(filtered, tipos));
+
+  return wrapper;
+}
+
+function getFilteredMedia(){
+  const all = mergedMedia();
+  return all.filter(m=>{
+    if(midiaFilters.tipo && m.tipo!==midiaFilters.tipo) return false;
+    if(midiaFilters.status && m.status!==midiaFilters.status) return false;
+    if(midiaFilters.q && !m.nome.toLowerCase().includes(midiaFilters.q.toLowerCase())) return false;
+    return true;
+  });
+}
+
+function updateMidiaBody(){
+  const filtered = getFilteredMedia();
+  const statuses = ['Quero consumir','Em andamento','Completo','Pausado','Dropped'];
+  const tipos = [...new Set(state.media.map(m=>m.tipo))];
+  const body = document.getElementById('midia-body');
+  const pill = document.querySelector('.count-pill');
+  if(pill) pill.textContent = filtered.length + ' resultado(s)';
+  if(!body) return;
+  body.innerHTML = '';
+  if(midiaView==='table') body.appendChild(renderMidiaTable(filtered, statuses));
+  else if(midiaView==='gallery') body.appendChild(renderMidiaGallery(filtered, statuses));
+  else body.appendChild(renderMidiaBoard(filtered, tipos));
+  bindMidiaRowEvents();
+}
+
+function statusColor(s){
+  return {'Quero consumir':'var(--dim)','Em andamento':'var(--cyan)','Completo':'var(--green)','Pausado':'var(--amber)','Dropped':'var(--red)'}[s] || 'var(--dim)';
+}
+function tipoColor(t){
+  return {'Filme':'var(--cyan)','Série/Anime':'var(--violet)','Livro/Novel':'var(--amber)','Mangá/Manhwa':'var(--green)','Jogo':'var(--red)'}[t] || 'var(--dim)';
+}
+function starsHtml(nota){
+  const n = Math.max(0, Math.min(10, Number(nota)||0));
+  return '★'.repeat(n) + '☆'.repeat(10-n);
+}
+
+function renderMidiaTable(items, statuses){
+  const wrapper = el(`<div></div>`);
+  const rows = items.map(m=>`
+    <tr>
+      <td>${escHtml(m.nome)}</td>
+      <td><span class="tipo-badge" style="color:${tipoColor(m.tipo)}">${escHtml(m.tipo)}</span></td>
+      <td>
+        <select class="status-select" data-midia-status="${m.id}" style="color:${statusColor(m.status)}">
+          ${statuses.map(s=>`<option value="${s}" ${m.status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </td>
+      <td><input class="nota-input" type="number" min="0" max="10" data-midia-nota="${m.id}" value="${m.nota}"/></td>
+      <td><span class="stars">${m.nota!==''?starsHtml(m.nota):''}</span></td>
+      <td><button class="card-actions" data-midia-del="${m.id}" title="Excluir">✕</button></td>
+    </tr>`).join('');
+  wrapper.innerHTML = `
+    <table class="midias">
+      <thead><tr><th>Nome</th><th>Tipo</th><th>Status</th><th>Nota</th><th></th><th></th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="6" class="empty-note">Nenhum item encontrado.</td></tr>'}</tbody>
+    </table>`;
+  return wrapper;
+}
+
+function renderMidiaGallery(items, statuses){
+  const wrapper = el(`<div></div>`);
+  const cards = items.map(m=>`
+    <div class="gcard">
+      <div class="gcard-name">${escHtml(m.nome)} <button class="habit-del" data-midia-del="${m.id}" title="Excluir" style="float:right;">✕</button></div>
+      <span class="tipo-badge" style="color:${tipoColor(m.tipo)};align-self:flex-start;">${escHtml(m.tipo)}</span>
+      <div class="gcard-meta">
+        <select class="status-select" data-midia-status="${m.id}" style="color:${statusColor(m.status)};font-size:11px;">
+          ${statuses.map(s=>`<option value="${s}" ${m.status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+        <input class="nota-input" type="number" min="0" max="10" data-midia-nota="${m.id}" value="${m.nota}"/>
+      </div>
+    </div>`).join('');
+  wrapper.innerHTML = `<div class="gallery">${cards || '<p class="empty-note">Nenhum item encontrado.</p>'}</div>`;
+  return wrapper;
+}
+
+function renderMidiaBoard(items, tipos){
+  const wrapper = el(`<div></div>`);
+  const cols = tipos.map(t=>{
+    const its = items.filter(m=>m.tipo===t);
+    const cards = its.map(m=>`
+      <div class="mb-card">
+        <div style="margin-bottom:4px;">${m.nome}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+          <span style="font-family:var(--mono);font-size:10.5px;color:${statusColor(m.status)};">${m.status}</span>
+          <input class="nota-input" type="number" min="0" max="10" data-midia-nota="${m.id}" value="${m.nota}" style="width:34px;font-size:11px;"/>
+        </div>
+      </div>`).join('');
+    return `
+      <div class="midia-board-col">
+        <div class="midia-board-head" style="color:${tipoColor(t)};"><span>${t}</span><span>${its.length}</span></div>
+        <div class="midia-board-body">${cards || '<p class="empty-note">—</p>'}</div>
+      </div>`;
+  }).join('');
+  wrapper.innerHTML = `<div class="midia-board">${cols}</div>`;
+  return wrapper;
+}
+
+/* ---------- TAGS ---------- */
+function renderTags(){
+  const wrapper = el(`<div></div>`);
+  const groups = TAGS_DEFAULT.map(g=>`
+    <div class="tag-group">
+      <div class="tag-group-title">${g.cat}</div>
+      <div class="tag-chips">${g.tags.map(t=>`<span class="chip" style="color:${COLOR_VAR[g.cor]}">${t}</span>`).join('')}</div>
+    </div>`).join('');
+
+  const customChips = state.customTags.map((t,i)=>`<span class="chip" style="color:var(--text);position:relative;">${t} <button data-del-tag="${i}" style="background:none;border:none;color:var(--dim2);cursor:pointer;font-size:11px;margin-left:4px;">✕</button></span>`).join('');
+
+  wrapper.innerHTML = `
+    <div class="page-head"><h1>🏷️ Central de Tags &amp; Marcações</h1></div>
+    <div class="section-card">
+      ${groups}
+      <div class="tag-group">
+        <div class="tag-group-title">Personalizadas</div>
+        <div class="tag-chips">${customChips || '<span class="empty-note">Nenhuma tag personalizada ainda.</span>'}</div>
+        <div class="add-tag-row">
+          <input type="text" id="new-tag" placeholder="#nova-tag"/>
+          <button id="add-tag-btn">Adicionar</button>
+        </div>
+      </div>
+    </div>
+    <p class="empty-note">Dica: como o Notion não compartilha opções de Select entre bases diferentes, use uma propriedade Relation apontando para uma base "Tags" se quiser reaproveitar estas marcações entre Rotina, Mídias e Pilares.</p>
+  `;
+  return wrapper;
+}
+
+/* ---------- AGENDA (weekly) ---------- */
+function renderAgenda(){
+  const wrapper = el(`<div></div>`);
+  const days = DIAS.map((d,i)=>{
+    const items = state.agenda[i] || [];
+    const itemsHtml = items.map((it,ix)=>`<div class="agenda-item"><span>${it}</span><button data-agenda-del="${i}:${ix}">✕</button></div>`).join('');
+    return `
+      <div class="agenda-day">
+        <div class="agenda-day-label">${d}</div>
+        ${itemsHtml}
+        <div class="agenda-add"><input type="text" placeholder="+ compromisso" data-agenda-input="${i}"/></div>
+      </div>`;
+  }).join('');
+  wrapper.innerHTML = `<div class="agenda">${days}</div>`;
+  return wrapper;
+}
+
+function bindMidiaRowEvents(){
+  document.querySelectorAll('[data-midia-status]').forEach(sel=>sel.addEventListener('change', async e=>{
+    const id = sel.dataset.midiaStatus;
+    if(!state.mediaOverrides[id]) state.mediaOverrides[id] = {};
+    state.mediaOverrides[id].status = sel.value;
+    await safeSet('media-overrides', JSON.stringify(state.mediaOverrides));
+    updateMidiaBody();
+  }));
+  document.querySelectorAll('[data-midia-nota]').forEach(inp=>inp.addEventListener('change', async e=>{
+    const id = inp.dataset.midiaNota;
+    let v = inp.value==='' ? '' : Math.max(0, Math.min(10, Number(inp.value)||0));
+    if(!state.mediaOverrides[id]) state.mediaOverrides[id] = {};
+    state.mediaOverrides[id].nota = v;
+    await safeSet('media-overrides', JSON.stringify(state.mediaOverrides));
+    updateMidiaBody();
+  }));
+  document.querySelectorAll('[data-midia-del]').forEach(b=>b.addEventListener('click', async ()=>{
+    const id = Number(b.dataset.midiaDel);
+    if(!confirm('Excluir este título?')) return;
+    state.media = state.media.filter(m=>m.id!==id);
+    delete state.mediaOverrides[id];
+    await Promise.all([saveMedia(), safeSet('media-overrides', JSON.stringify(state.mediaOverrides))]);
+    render();
+  }));
+}
+
+/* ---------------- EVENTS ---------------- */
+function bindEvents(){
+  document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click', e=>{ e.preventDefault(); setSection(b.dataset.nav); }));
+
+  document.querySelectorAll('[data-routine-check]').forEach(cb=>cb.addEventListener('change', async e=>{
+    const id = cb.dataset.routineCheck;
+    state.routineChecks[id] = cb.checked;
+    await safeSet('routine-checks', JSON.stringify(state.routineChecks));
+    render();
+  }));
+
+  document.querySelectorAll('[data-hyd]').forEach(inp=>inp.addEventListener('change', async e=>{
+    const id = inp.dataset.hyd;
+    state.hydration[id] = Math.max(0, Number(inp.value)||0);
+    await safeSet('hydration-log', JSON.stringify(state.hydration));
+    render();
+  }));
+
+  document.querySelectorAll('[data-habit]').forEach(cb=>cb.addEventListener('change', async e=>{
+    const key = cb.dataset.habit;
+    state.habits[key] = cb.checked;
+    await safeSet('habit-tracker', JSON.stringify(state.habits));
+  }));
+
+  bindMidiaRowEvents();
+
+  const searchInp = document.getElementById('midia-search');
+  if(searchInp) searchInp.addEventListener('input', e=>{ midiaFilters.q = e.target.value; updateMidiaBody(); });
+  const tipoSel = document.getElementById('midia-tipo');
+  if(tipoSel) tipoSel.addEventListener('change', e=>{ midiaFilters.tipo = e.target.value; updateMidiaBody(); });
+  const statusSel = document.getElementById('midia-status');
+  if(statusSel) statusSel.addEventListener('change', e=>{ midiaFilters.status = e.target.value; updateMidiaBody(); });
+  document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click', e=>{
+    midiaView = b.dataset.view;
+    document.querySelectorAll('[data-view]').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    updateMidiaBody();
+  }));
+
+  const addTagBtn = document.getElementById('add-tag-btn');
+  if(addTagBtn) addTagBtn.addEventListener('click', async ()=>{
+    const inp = document.getElementById('new-tag');
+    let v = inp.value.trim();
+    if(!v) return;
+    if(!v.startsWith('#')) v = '#'+v;
+    state.customTags.push(v);
+    await safeSet('custom-tags', JSON.stringify(state.customTags));
+    render();
+  });
+  document.querySelectorAll('[data-del-tag]').forEach(b=>b.addEventListener('click', async ()=>{
+    state.customTags.splice(Number(b.dataset.delTag),1);
+    await safeSet('custom-tags', JSON.stringify(state.customTags));
+    render();
+  }));
+
+  document.querySelectorAll('[data-agenda-input]').forEach(inp=>inp.addEventListener('keydown', async e=>{
+    if(e.key==='Enter' && inp.value.trim()){
+      const day = inp.dataset.agendaInput;
+      if(!state.agenda[day]) state.agenda[day] = [];
+      state.agenda[day].push(inp.value.trim());
+      await safeSet('agenda-items', JSON.stringify(state.agenda));
+      render();
+    }
+  }));
+  document.querySelectorAll('[data-agenda-del]').forEach(b=>b.addEventListener('click', async ()=>{
+    const [day, ix] = b.dataset.agendaDel.split(':').map(Number);
+    state.agenda[day].splice(ix,1);
+    await safeSet('agenda-items', JSON.stringify(state.agenda));
+    render();
+  }));
+
+  document.querySelectorAll('[data-reset]').forEach(b=>b.addEventListener('click', async ()=>{
+    const key = b.dataset.reset;
+    if(key==='routine-checks'){ state.routineChecks = {}; }
+    if(key==='hydration-log'){ state.hydration = {}; }
+    if(key==='habit-tracker'){ state.habits = {}; }
+    if(key==='agenda-items'){ state.agenda = {}; }
+    await safeDelete(key);
+    render();
+  }));
+
+  /* ----- ROTINA: adicionar / editar / excluir ----- */
+  document.querySelectorAll('[data-add-rotina-btn]').forEach(b=>b.addEventListener('click', async ()=>{
+    const periodo = b.dataset.addRotinaBtn;
+    const timeInp = document.querySelector(`[data-add-rotina-time="${periodo}"]`);
+    const textInp = document.querySelector(`[data-add-rotina-text="${periodo}"]`);
+    const time = (timeInp.value || '').trim();
+    const atividade = (textInp.value || '').trim();
+    if(!atividade) return;
+    const finalTime = /^\d{1,2}:\d{2}$/.test(time) ? time : '00:00';
+    state.rotina.push({id: uid('r'), time: finalTime, atividade, periodo});
+    await saveRotina();
+    render();
+  }));
+  document.querySelectorAll('[data-rotina-edit]').forEach(b=>b.addEventListener('click', ()=>{
+    state.editingRotina = b.dataset.rotinaEdit; render();
+  }));
+  document.querySelectorAll('[data-rotina-cancel]').forEach(b=>b.addEventListener('click', ()=>{
+    state.editingRotina = null; render();
+  }));
+  document.querySelectorAll('[data-rotina-save]').forEach(b=>b.addEventListener('click', async ()=>{
+    const id = b.dataset.rotinaSave;
+    const item = state.rotina.find(r=>r.id===id);
+    if(!item) return;
+    const timeInp = document.querySelector(`[data-edit-rotina-time="${id}"]`);
+    const periodoSel = document.querySelector(`[data-edit-rotina-periodo="${id}"]`);
+    const atividadeInp = document.querySelector(`[data-edit-rotina-atividade="${id}"]`);
+    const time = (timeInp.value || '').trim();
+    item.time = /^\d{1,2}:\d{2}$/.test(time) ? time : item.time;
+    item.periodo = periodoSel.value;
+    item.atividade = (atividadeInp.value || '').trim() || item.atividade;
+    state.editingRotina = null;
+    await saveRotina();
+    render();
+  }));
+  document.querySelectorAll('[data-rotina-del]').forEach(b=>b.addEventListener('click', async ()=>{
+    const id = b.dataset.rotinaDel;
+    if(!confirm('Excluir este item da rotina?')) return;
+    state.rotina = state.rotina.filter(r=>r.id!==id);
+    delete state.routineChecks[id];
+    await Promise.all([saveRotina(), safeSet('routine-checks', JSON.stringify(state.routineChecks))]);
+    render();
+  }));
+
+  /* ----- HIDRATAÇÃO: adicionar / editar / excluir período ----- */
+  const addHidBtn = document.getElementById('add-hid-btn');
+  if(addHidBtn) addHidBtn.addEventListener('click', async ()=>{
+    const label = document.getElementById('add-hid-label').value.trim();
+    const meta = Math.max(0, Number(document.getElementById('add-hid-meta').value) || 0);
+    if(!label) return;
+    state.hidratacaoDef.push({id: uid('h'), label, meta});
+    await saveHidratacaoDef();
+    render();
+  });
+  document.querySelectorAll('[data-hid-edit]').forEach(b=>b.addEventListener('click', ()=>{
+    state.editingHid = b.dataset.hidEdit; render();
+  }));
+  document.querySelectorAll('[data-hid-cancel]').forEach(b=>b.addEventListener('click', ()=>{
+    state.editingHid = null; render();
+  }));
+  document.querySelectorAll('[data-hid-save]').forEach(b=>b.addEventListener('click', async ()=>{
+    const id = b.dataset.hidSave;
+    const item = state.hidratacaoDef.find(h=>h.id===id);
+    if(!item) return;
+    const labelInp = document.querySelector(`[data-edit-hid-label="${id}"]`);
+    const metaInp = document.querySelector(`[data-edit-hid-meta="${id}"]`);
+    item.label = (labelInp.value || '').trim() || item.label;
+    item.meta = Math.max(0, Number(metaInp.value) || 0);
+    state.editingHid = null;
+    await saveHidratacaoDef();
+    render();
+  }));
+  document.querySelectorAll('[data-hid-del]').forEach(b=>b.addEventListener('click', async ()=>{
+    const id = b.dataset.hidDel;
+    if(!confirm('Excluir este período de hidratação?')) return;
+    state.hidratacaoDef = state.hidratacaoDef.filter(h=>h.id!==id);
+    delete state.hydration[id];
+    await Promise.all([saveHidratacaoDef(), safeSet('hydration-log', JSON.stringify(state.hydration))]);
+    render();
+  }));
+
+  /* ----- PILARES: adicionar / editar / excluir ----- */
+  const addPilarBtn = document.getElementById('add-pilar-btn');
+  if(addPilarBtn) addPilarBtn.addEventListener('click', async ()=>{
+    const icon = document.getElementById('add-pilar-icon').value.trim() || '⭐';
+    const titulo = document.getElementById('add-pilar-titulo').value.trim();
+    const texto = document.getElementById('add-pilar-texto').value.trim();
+    const cor = document.getElementById('add-pilar-cor').value;
+    if(!titulo) return;
+    state.pilares.push({icon, titulo, texto, cor});
+    await savePilares();
+    render();
+  });
+  document.querySelectorAll('[data-pilar-edit]').forEach(b=>b.addEventListener('click', ()=>{
+    state.editingPilar = Number(b.dataset.pilarEdit); render();
+  }));
+  document.querySelectorAll('[data-pilar-cancel]').forEach(b=>b.addEventListener('click', ()=>{
+    state.editingPilar = null; render();
+  }));
+  document.querySelectorAll('[data-pilar-save]').forEach(b=>b.addEventListener('click', async ()=>{
+    const pi = Number(b.dataset.pilarSave);
+    const item = state.pilares[pi];
+    if(!item) return;
+    const iconInp = document.querySelector(`[data-edit-pilar-icon="${pi}"]`);
+    const tituloInp = document.querySelector(`[data-edit-pilar-titulo="${pi}"]`);
+    const corSel = document.querySelector(`[data-edit-pilar-cor="${pi}"]`);
+    const textoInp = document.querySelector(`[data-edit-pilar-texto="${pi}"]`);
+    item.icon = iconInp.value.trim() || item.icon;
+    item.titulo = tituloInp.value.trim() || item.titulo;
+    item.cor = corSel.value;
+    item.texto = textoInp.value.trim() || item.texto;
+    state.editingPilar = null;
+    await savePilares();
+    render();
+  }));
+  document.querySelectorAll('[data-pilar-del]').forEach(b=>b.addEventListener('click', async ()=>{
+    const pi = Number(b.dataset.pilarDel);
+    if(!confirm('Excluir este pilar?')) return;
+    state.pilares.splice(pi,1);
+    await savePilares();
+    render();
+  }));
+
+  /* ----- HÁBITOS: adicionar / excluir ----- */
+  const addHabitoBtn = document.getElementById('add-habito-btn');
+  if(addHabitoBtn) addHabitoBtn.addEventListener('click', async ()=>{
+    const inp = document.getElementById('add-habito-input');
+    const v = inp.value.trim();
+    if(!v) return;
+    state.habitosDef.push(v);
+    await saveHabitosDef();
+    render();
+  });
+  document.querySelectorAll('[data-habito-del]').forEach(b=>b.addEventListener('click', async ()=>{
+    const ri = Number(b.dataset.habitoDel);
+    if(!confirm('Excluir este hábito do tracker?')) return;
+    state.habitosDef.splice(ri,1);
+    // Remove marcações da semana associadas a esse índice e reindexa as seguintes
+    const newHabits = {};
+    Object.keys(state.habits).forEach(key=>{
+      const [r,c] = key.split('-').map(Number);
+      if(r===ri) return;
+      const newR = r>ri ? r-1 : r;
+      newHabits[newR+'-'+c] = state.habits[key];
+    });
+    state.habits = newHabits;
+    await Promise.all([saveHabitosDef(), safeSet('habit-tracker', JSON.stringify(state.habits))]);
+    render();
+  }));
+
+  /* ----- MÍDIAS: adicionar título ----- */
+  const addMidiaBtn = document.getElementById('add-midia-btn');
+  if(addMidiaBtn) addMidiaBtn.addEventListener('click', async ()=>{
+    const nomeInp = document.getElementById('add-midia-nome');
+    const tipoInp = document.getElementById('add-midia-tipo');
+    const nome = nomeInp.value.trim();
+    const tipo = tipoInp.value.trim() || 'Outro';
+    if(!nome) return;
+    const nextId = state.media.length ? Math.max(...state.media.map(m=>Number(m.id)||0)) + 1 : 1;
+    state.media.push({id: nextId, nome, tipo});
+    await saveMedia();
+    render();
+  });
+}
+
+setInterval(()=>{ if(state.section==='home' || state.section==='rotina') render(); }, 30000);
+
+loadAll();
+
+/* Registro do Service Worker — habilita instalação como app (PWA) e uso offline.
+   Não afeta o funcionamento dentro do ambiente Claude, onde service workers
+   simplesmente não são registrados em alguns contextos restritos. */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(()=>{ /* offline/sandbox: ignora silenciosamente */ });
+  });
+}
+</script>
+</body>
+</html>
